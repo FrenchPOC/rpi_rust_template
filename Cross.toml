@@ -2,5 +2,16 @@
 # https://github.com/cross-rs/cross
 
 [target.aarch64-unknown-linux-gnu]
-# Image for Raspberry Pi 3/4/5 (64-bit). The :edge tag provides newer packages.
+# Image for Raspberry Pi 3/4/5 (64-bit).
 image = "{{cross_image}}"
+{% if include_slint %}
+# Pre-build script to install SLINT build dependencies (libudev, libinput,
+# libdrm, libgbm, libxkbcommon, libfontconfig1) for the LinuxKMS backend.
+pre-build = "./scripts/cross-pre-build.sh"
+
+[build.env]
+passthrough = [
+    "SLINT_BACKEND",
+    "RUST_LOG",
+]
+{% endif %}

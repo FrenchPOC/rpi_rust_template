@@ -12,6 +12,9 @@ machine using [`cross`](https://github.com/cross-rs/cross) + Docker.
 - **One-command deploy** to the Pi over SSH/SCP
 - **Logging** through `env_logger` (configure with `RUST_LOG`)
 - Release profile tuned for small binaries (`opt-level="s"`, LTO, strip)
+{% if include_slint %}
+- **SLINT GUI** with LinuxKMS framebuffer backend on the Pi (windowed on desktop)
+{% endif %}
 
 ## Project Structure
 
@@ -20,7 +23,12 @@ machine using [`cross`](https://github.com/cross-rs/cross) + Docker.
 ├── .cargo/
 │   └── config.toml        # aarch64 linker + pkg-config settings
 ├── src/
-│   └── main.rs            # application entry point (env_logger)
+│   └── main.rs            # application entry point (env_logger){% if include_slint %}
+├── ui/
+│   └── main.slint         # SLINT UI definition
+├── build.rs               # SLINT build script (compiles .slint at build time)
+├── scripts/
+│   └── cross-pre-build.sh # installs SLINT cross deps inside Docker{% endif %}
 ├── build.sh               # build script  (Linux/macOS)
 ├── build.ps1              # build script  (Windows PowerShell)
 ├── deploy.sh              # deploy script (Linux/macOS)
@@ -33,7 +41,6 @@ machine using [`cross`](https://github.com/cross-rs/cross) + Docker.
 > A systemd service file `{{crate_name}}.service` is also included for running
 > the application as a background service on the Pi.
 {% endif %}
-
 ## Prerequisites
 
 1. Install the Rust toolchain: <https://www.rust-lang.org/tools/install>
@@ -84,9 +91,17 @@ target/aarch64-unknown-linux-gnu/release/{{crate_name}}
 ### Cross-compilation image
 
 The Docker image used by `cross` is configured in [`Cross.toml`](Cross.toml).
+{% if include_slint %}
+The default is the SLINT cross image
+(`ghcr.io/slint-ui/slint/aarch64-unknown-linux-gnu:latest`) which includes the
+toolchain and libraries needed for SLINT's LinuxKMS backend. A pre-build script
+(`scripts/cross-pre-build.sh`) installs the additional cross-compiled
+dependencies (libudev, libinput, libdrm, libgbm, libxkbcommon, libfontconfig1)
+inside the container before each build.
+{% else %}
 The default is the `:edge` image which provides newer packages suitable for
 the Raspberry Pi 5. Change it there if you need a different image.
-
+{% endif %}
 ### Native build (desktop)
 
 For a regular native build (e.g. for testing on your dev machine):
@@ -95,7 +110,45 @@ For a regular native build (e.g. for testing on your dev machine):
 cargo build
 cargo run
 ```
+{% if include_slint %}
+### SLINT UI Development
 
+The UI is defined in [`ui/main.slint`](ui/main.slint) using the Slint markup
+language. Edit this file to design your interface — see the
+[Slint documentation](https://docs.slint.dev/latest/docs/slint) for the full
+language reference and available widgets.
+
+The `build.rs` script compiles the `.slint` file at build time via
+`slint-build`. The generated Rust code is included in `src/main.rs` through
+`slint::include_modules!()`, which exposes the exported component(s) as Rust
+types (e.g. `App`).
+
+#### Slint version and features
+
+The Slint version is set in `Cargo.toml` (both `[dependencies]` and
+`[build-dependencies]`). The enabled features are:
+
+- `unstable-winit-030` — uses winit 0.30 for windowing
+- `backend-linuxkms-noseat` — LinuxKMS framebuffer backend (no libseat, requires root)
+
+To use the software renderer only (no GPU acceleration), remove
+`backend-linuxkms-noseat` and add the `software` feature instead. If you have
+`libseat` installed on your Pi, replace `backend-linuxkms-noseat` with
+`backend-linuxkms` for non-root access.
+
+#### Framebuffer mode on the Pi
+
+The `backend-linuxkms-noseat` backend requires running the application from a
+TTY (not X11/Wayland) with root privileges for DRM/KMS device access:
+
+```bash
+# Switch to TTY
+Ctrl+Alt+F2
+
+# Run application (as root for KMS access)
+sudo ./{{crate_name}}
+```
+{% endif %}
 ## Deploying to the Raspberry Pi
 
 Linux/macOS:
@@ -184,7 +237,12 @@ RUST_LOG=warning ./{{crate_name}}      # warnings and errors only
 | File | Purpose |
 |------|---------|
 | `Cargo.toml` | Crate manifest, dependencies, release profile |
-| `Cross.toml` | `cross` Docker image for `aarch64-unknown-linux-gnu` |
+| `Cross.toml` | `cross` Docker image for `aarch64-unknown-linux-gnu`{% if include_slint %} + pre-build script for SLINT deps{% endif %} |
 | `.cargo/config.toml` | aarch64 linker (`aarch64-linux-gnu-gcc`) and `pkg-config` paths |
 | `build.sh` / `build.ps1` | Cross-compile the binary |
 | `deploy.sh` / `deploy.ps1` | Copy the binary to the Pi over SCP |
+{% if include_slint %}
+| `build.rs` | Compiles `ui/main.slint` via `slint-build` at build time |
+| `ui/main.slint` | SLINT UI definition (edit this to design your interface) |
+| `scripts/cross-pre-build.sh` | Installs SLINT cross dependencies inside the Docker container |
+{% endif %}

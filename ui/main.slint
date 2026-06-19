@@ -1,0 +1,28 @@
+import { Button, VerticalBox, HorizontalBox } from "std-widgets.slint";
+
+export component App inherits Window {
+    title: "{{crate_name}}";
+    preferred-width: 480px;
+    preferred-height: 320px;
+
+    in-out property <int> counter: 0;
+
+    VerticalBox {
+        Text {
+            text: "Counter: " + root.counter;
+            horizontal-alignment: center;
+            font-size: 24px;
+        }
+
+        HorizontalBox {
+            Button {
+                text: "Increment";
+                clicked => { root.counter += 1; }
+            }
+            Button {
+                text: "Reset";
+                clicked => { root.counter = 0; }
+            }
+        }
+    }
+}

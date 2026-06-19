@@ -49,7 +49,7 @@ in `--silent` mode.
 
 | Placeholder | Type | Default | Description |
 |---|---|---|---|
-| `deploy_ip` | string (regex) | _required_ | IP address of the Raspberry Pi, baked into the deploy scripts |
+| `deploy_ip` | string (regex) | _required_ | Raspberry Pi host (IP address or hostname, e.g. `192.168.1.50` or `poste.local`), baked into the deploy scripts |
 | `remote_user` | string | `pi` | SSH username on the Pi (also sets the remote path `/home/<user>/dev/`) |
 | `description` | string | `Rust application for Raspberry Pi 5 (aarch64)` | Goes into `Cargo.toml` `[package].description` |
 | `cross_image` | string | `ghcr.io/cross-rs/aarch64-unknown-linux-gnu:edge` | Docker image used by `cross` (written to `Cross.toml`) |

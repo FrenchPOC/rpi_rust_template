@@ -2,7 +2,7 @@
 cargo_generate_version = ">=0.10.0"
 
 [placeholders]
-deploy_ip = { prompt = "IP address of the Raspberry Pi (for the deploy script)", type = "string", regex = "^(\\d{1,3}\\.){3}\\d{1,3}$" }
+deploy_ip = { prompt = "Raspberry Pi host (IP address or hostname, e.g. 192.168.1.50 or raspberrypi.local)", type = "string", regex = "^[a-zA-Z0-9]([a-zA-Z0-9\\-\\.]*[a-zA-Z0-9])?$" }
 remote_user = { prompt = "SSH username on the Raspberry Pi", type = "string", default = "pi" }
 description = { prompt = "Project description (for Cargo.toml)", type = "string", default = "Rust application for Raspberry Pi 5 (aarch64)" }
 cross_image = { prompt = "cross Docker image for aarch64-unknown-linux-gnu", type = "string", default = "ghcr.io/cross-rs/aarch64-unknown-linux-gnu:edge" }

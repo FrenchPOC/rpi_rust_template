@@ -1,0 +1,190 @@
+# {{project-name}}
+
+{{description}}
+
+Cross-compiled for **Raspberry Pi 5 (aarch64, 64-bit)** from your development
+machine using [`cross`](https://github.com/cross-rs/cross) + Docker.
+
+## Features
+
+- **Cross-compilation** for `aarch64-unknown-linux-gnu` (Raspberry Pi 3/4/5, 64-bit)
+- **One-command build** via `./build.sh` (Linux/macOS) or `.\build.ps1` (Windows)
+- **One-command deploy** to the Pi over SSH/SCP
+- **Logging** through `env_logger` (configure with `RUST_LOG`)
+- Release profile tuned for small binaries (`opt-level="s"`, LTO, strip)
+
+## Project Structure
+
+```
+{{project-name}}/
+├── .cargo/
+│   └── config.toml        # aarch64 linker + pkg-config settings
+├── src/
+│   └── main.rs            # application entry point (env_logger)
+├── build.sh               # build script  (Linux/macOS)
+├── build.ps1              # build script  (Windows PowerShell)
+├── deploy.sh              # deploy script (Linux/macOS)
+├── deploy.ps1             # deploy script (Windows PowerShell)
+├── Cross.toml             # cross Docker image configuration
+├── Cargo.toml
+└── README.md
+```
+{% if include_systemd %}
+> A systemd service file `{{crate_name}}.service` is also included for running
+> the application as a background service on the Pi.
+{% endif %}
+
+## Prerequisites
+
+1. Install the Rust toolchain: <https://www.rust-lang.org/tools/install>
+
+2. Install the `cross` tool:
+
+   ```bash
+   cargo install cross --git https://github.com/cross-rs/cross
+   ```
+
+3. Ensure Docker is installed and running:
+
+   ```bash
+   docker --version
+   docker info
+   ```
+
+## Building
+
+### Raspberry Pi 5 (ARM64)
+
+Linux/macOS:
+
+```bash
+./build.sh            # release (default)
+./build.sh debug      # debug
+```
+
+Windows PowerShell:
+
+```powershell
+.\build.ps1
+.\build.ps1 debug
+```
+
+Manual command:
+
+```bash
+cross build --target aarch64-unknown-linux-gnu --release
+```
+
+The compiled binary is placed at:
+
+```
+target/aarch64-unknown-linux-gnu/release/{{crate_name}}
+```
+
+### Cross-compilation image
+
+The Docker image used by `cross` is configured in [`Cross.toml`](Cross.toml).
+The default is the `:edge` image which provides newer packages suitable for
+the Raspberry Pi 5. Change it there if you need a different image.
+
+### Native build (desktop)
+
+For a regular native build (e.g. for testing on your dev machine):
+
+```bash
+cargo build
+cargo run
+```
+
+## Deploying to the Raspberry Pi
+
+Linux/macOS:
+
+```bash
+./deploy.sh            # deploy release binary (default)
+./deploy.sh debug      # deploy debug binary
+```
+
+Windows PowerShell:
+
+```powershell
+.\deploy.ps1
+.\deploy.ps1 debug
+```
+
+Manual command:
+
+```bash
+scp target/aarch64-unknown-linux-gnu/release/{{crate_name}} {{remote_user}}@{{deploy_ip}}:/home/{{remote_user}}/dev/
+```
+
+Then SSH in and run it:
+
+```bash
+ssh {{remote_user}}@{{deploy_ip}}
+cd ~/dev
+./{{crate_name}}
+```
+
+> Adjust the remote user, host IP and destination path in `deploy.sh` /
+> `deploy.ps1` if needed.
+{% if include_systemd %}
+## Running as a systemd Service
+
+A systemd unit file `{{crate_name}}.service` is provided so the application
+runs in the background and restarts automatically.
+
+### Install the service
+
+1. Copy the binary and unit file to the Pi:
+
+   ```bash
+   scp target/aarch64-unknown-linux-gnu/release/{{crate_name}} {{remote_user}}@{{deploy_ip}}:/usr/local/bin/{{crate_name}}
+   scp {{crate_name}}.service {{remote_user}}@{{deploy_ip}}:/tmp/{{crate_name}}.service
+   ssh {{remote_user}}@{{deploy_ip}} 'sudo mv /tmp/{{crate_name}}.service /etc/systemd/system/{{crate_name}}.service'
+   ```
+
+2. Reload systemd and enable the service:
+
+   ```bash
+   ssh {{remote_user}}@{{deploy_ip}}
+   sudo systemctl daemon-reload
+   sudo systemctl enable {{crate_name}}
+   sudo systemctl start {{crate_name}}
+   ```
+
+3. Check status and view logs:
+
+   ```bash
+   sudo systemctl status {{crate_name}}
+   sudo journalctl -u {{crate_name}} -f
+   ```
+
+### Manage the service
+
+```bash
+sudo systemctl start {{crate_name}}    # start
+sudo systemctl stop {{crate_name}}     # stop
+sudo systemctl restart {{crate_name}}  # restart
+sudo systemctl disable {{crate_name}}  # disable on boot
+```
+{% endif %}
+## Logging
+
+Logging is handled by `env_logger`. The default level is `info`. Override it
+with the `RUST_LOG` environment variable:
+
+```bash
+RUST_LOG=debug ./{{crate_name}}        # debug output
+RUST_LOG=warning ./{{crate_name}}      # warnings and errors only
+```
+
+## Configuration Files
+
+| File | Purpose |
+|------|---------|
+| `Cargo.toml` | Crate manifest, dependencies, release profile |
+| `Cross.toml` | `cross` Docker image for `aarch64-unknown-linux-gnu` |
+| `.cargo/config.toml` | aarch64 linker (`aarch64-linux-gnu-gcc`) and `pkg-config` paths |
+| `build.sh` / `build.ps1` | Cross-compile the binary |
+| `deploy.sh` / `deploy.ps1` | Copy the binary to the Pi over SCP |

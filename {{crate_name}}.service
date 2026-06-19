@@ -1,0 +1,14 @@
+[Unit]
+Description={{crate_name}} - {{description}}
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/{{crate_name}}
+Restart=on-failure
+RestartSec=3
+User={{remote_user}}
+WorkingDirectory=/home/{{remote_user}}
+
+[Install]
+WantedBy=multi-user.target

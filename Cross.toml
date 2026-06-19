@@ -1,0 +1,6 @@
+# Cross-compilation configuration for 'cross' tool
+# https://github.com/cross-rs/cross
+
+[target.aarch64-unknown-linux-gnu]
+# Image for Raspberry Pi 3/4/5 (64-bit). The :edge tag provides newer packages.
+image = "{{cross_image}}"

@@ -93,7 +93,7 @@ The default `cross` Docker image is `ghcr.io/cross-rs/aarch64-unknown-linux-gnu:
 generation time:
 
 ```bash
-cargo generate --git <repo> -d cross_image=ghcr.io/cross-rs/aarch64-unknown-linux-gnu:main
+cargo generate --git https://github.com/FrenchPOC/rpi_rust_template -d cross_image=ghcr.io/cross-rs/aarch64-unknown-linux-gnu:main
 ```
 
 If you need extra system libraries inside the cross image, add a `pre-build`

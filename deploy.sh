@@ -15,12 +15,13 @@ fi
 TARGET="aarch64-unknown-linux-gnu"
 REMOTE_USER="{{remote_user}}"
 REMOTE_HOST="{{deploy_ip}}"
-REMOTE_PATH="/home/{{remote_user}}/dev/"
 
 if [[ "$BUILD_MODE" == "release" ]]; then
     BINARY_PATH="target/$TARGET/release/{{crate_name}}"
+    REMOTE_PATH="/home/{{remote_user}}/prod/"
 else
     BINARY_PATH="target/$TARGET/debug/{{crate_name}}"
+    REMOTE_PATH="/home/{{remote_user}}/dev/"
 fi
 
 if [[ ! -f "$BINARY_PATH" ]]; then

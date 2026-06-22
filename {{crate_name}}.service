@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/{{crate_name}}
+ExecStart=/home/{{remote_user}}/prod/{{crate_name}}
 Restart=on-failure
 RestartSec=3
 User={{remote_user}}
